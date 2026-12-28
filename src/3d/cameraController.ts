@@ -17,6 +17,8 @@ interface Transition {
   fromTarget: Vector3;
   toPosition: Vector3;
   toTarget: Vector3;
+  /** Flight altitude; the camera climbs to it before travelling and descends from it on arrival. */
+  cruiseY: number;
   elapsed: number;
   duration: number;
 }
@@ -30,6 +32,8 @@ export interface CameraControllerOptions {
 const DOOR_VIEW_DISTANCE = 13.5;
 const DOOR_VIEW_HEIGHT = 5.2;
 const DOOR_VIEW_SIDE = 4.2;
+/** Minimum climb above the lower end of a camera flight, enough to clear every ridge and chimney. */
+const FLIGHT_CLEARANCE = 32;
 
 export class CameraController {
   readonly controls: OrbitControls;
@@ -97,10 +101,14 @@ export class CameraController {
     if (t) {
       t.elapsed += dt;
       const k = easeInOutCubic(Math.min(t.elapsed / t.duration, 1));
-      this.camera.position.lerpVectors(t.fromPosition, t.toPosition, k);
+      const u = 1 - k;
+      // Horizontal travel starts and ends far more gently than the climb and descent, so the
+      // camera is above the roofline before it moves sideways over neighbouring houses.
+      const h = k * k * k * (10 - 15 * k + 6 * k * k);
+      this.camera.position.lerpVectors(t.fromPosition, t.toPosition, h);
+      this.camera.position.y =
+        t.fromPosition.y * u * u * u + t.cruiseY * 3 * u * k + t.toPosition.y * k * k * k;
       this.controls.target.lerpVectors(t.fromTarget, t.toTarget, k);
-      // Lift the path slightly mid-flight so the camera arcs over roofs instead of through them.
-      this.camera.position.y += Math.sin(Math.PI * k) * 12;
       this.camera.lookAt(this.controls.target);
       if (k >= 1) {
         this.transition = null;
@@ -121,11 +129,16 @@ export class CameraController {
     this.controls.enabled = false;
     this.controls.minDistance = 0;
     this.controls.maxDistance = Infinity;
+    const fromPosition = this.camera.position.clone();
+    const travel = Math.hypot(toPosition.x - fromPosition.x, toPosition.z - fromPosition.z);
+    const clearance = Math.max(FLIGHT_CLEARANCE, travel * 0.35);
+    const cruiseY = Math.max(fromPosition.y, toPosition.y, Math.min(fromPosition.y, toPosition.y) + clearance);
     this.transition = {
-      fromPosition: this.camera.position.clone(),
+      fromPosition,
       fromTarget: this.controls.target.clone(),
       toPosition,
       toTarget,
+      cruiseY,
       elapsed: 0,
       duration: Math.max(duration, 0.01),
     };
