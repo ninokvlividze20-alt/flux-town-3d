@@ -1,4 +1,4 @@
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, TOUCH, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Rect } from './districtLayout';
 import { easeInOutCubic } from './motionEngine';
@@ -34,6 +34,8 @@ const DOOR_VIEW_HEIGHT = 5.2;
 const DOOR_VIEW_SIDE = 4.2;
 /** Minimum climb above the lower end of a camera flight, enough to clear every ridge and chimney. */
 const FLIGHT_CLEARANCE = 32;
+/** Extra roaming margin outside district bounds so streets near edges stay reachable. */
+const PAN_MARGIN = 48;
 
 export class CameraController {
   readonly controls: OrbitControls;
@@ -43,6 +45,7 @@ export class CameraController {
   private readonly overviewPosition = new Vector3();
   private readonly overviewTarget = new Vector3();
   private readonly camera: PerspectiveCamera;
+  private readonly handleControlStart: () => void;
 
   constructor(camera: PerspectiveCamera, domElement: HTMLElement, options: CameraControllerOptions) {
     this.camera = camera;
@@ -59,8 +62,27 @@ export class CameraController {
     this.controls.target.copy(target);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.screenSpacePanning = false;
-    this.controls.maxPolarAngle = MathUtils.degToRad(78);
+    this.controls.enableRotate = true;
+    this.controls.enableZoom = true;
+    this.controls.screenSpacePanning = true;
+    this.controls.panSpeed = 1.15;
+    this.controls.rotateSpeed = 0.85;
+    this.controls.zoomSpeed = 1.0;
+    this.controls.maxPolarAngle = MathUtils.degToRad(82);
+    this.controls.touches = {
+      ONE: TOUCH.PAN,
+      TWO: TOUCH.DOLLY_ROTATE,
+    };
+
+    // Cancel automatic camera flights immediately when the user grabs the controls.
+    this.handleControlStart = () => {
+      if (this.transition) {
+        this.transition = null;
+        this.applyModeLimits();
+      }
+    };
+    this.controls.addEventListener('start', this.handleControlStart);
+
     this.applyModeLimits();
     this.controls.update();
   }
@@ -102,8 +124,6 @@ export class CameraController {
       t.elapsed += dt;
       const k = easeInOutCubic(Math.min(t.elapsed / t.duration, 1));
       const u = 1 - k;
-      // Horizontal travel starts and ends far more gently than the climb and descent, so the
-      // camera is above the roofline before it moves sideways over neighbouring houses.
       const h = k * k * k * (10 - 15 * k + 6 * k * k);
       this.camera.position.lerpVectors(t.fromPosition, t.toPosition, h);
       this.camera.position.y =
@@ -113,7 +133,6 @@ export class CameraController {
       if (k >= 1) {
         this.transition = null;
         this.applyModeLimits();
-        this.controls.enabled = true;
       }
       return;
     }
@@ -122,11 +141,11 @@ export class CameraController {
   }
 
   dispose(): void {
+    this.controls.removeEventListener('start', this.handleControlStart);
     this.controls.dispose();
   }
 
   private startTransition(toPosition: Vector3, toTarget: Vector3, duration: number): void {
-    this.controls.enabled = false;
     this.controls.minDistance = 0;
     this.controls.maxDistance = Infinity;
     const fromPosition = this.camera.position.clone();
@@ -147,26 +166,29 @@ export class CameraController {
   private applyModeLimits(): void {
     if (this.currentMode === 'DOOR_VIEW') {
       this.controls.minDistance = 5;
-      this.controls.maxDistance = 45;
-      this.controls.enablePan = false;
+      this.controls.maxDistance = 65;
+      this.controls.enablePan = true;
     } else {
-      this.controls.minDistance = 25;
-      this.controls.maxDistance = 320;
+      this.controls.minDistance = 12;
+      this.controls.maxDistance = 420;
       this.controls.enablePan = true;
     }
   }
 
   private clampTarget(): void {
     const target = this.controls.target;
-    const clampedX = MathUtils.clamp(target.x, this.bounds.minX, this.bounds.maxX);
-    const clampedZ = MathUtils.clamp(target.z, this.bounds.minZ, this.bounds.maxZ);
+    const minX = this.bounds.minX - PAN_MARGIN;
+    const maxX = this.bounds.maxX + PAN_MARGIN;
+    const minZ = this.bounds.minZ - PAN_MARGIN;
+    const maxZ = this.bounds.maxZ + PAN_MARGIN;
+    const clampedX = MathUtils.clamp(target.x, minX, maxX);
+    const clampedZ = MathUtils.clamp(target.z, minZ, maxZ);
     const dx = clampedX - target.x;
     const dz = clampedZ - target.z;
-    if (dx !== 0 || dz !== 0 || target.y !== 0) {
-      const dy = -target.y;
-      target.set(clampedX, 0, clampedZ);
+    if (dx !== 0 || dz !== 0) {
+      target.x = clampedX;
+      target.z = clampedZ;
       this.camera.position.x += dx;
-      this.camera.position.y += dy;
       this.camera.position.z += dz;
     }
   }
