@@ -289,14 +289,8 @@ function sidewalkFurniture(b: MeshBatcher, glows: GlowPoint[], rng: Rng, block: 
     const step = len / count;
     for (let i = 0; i < count; i++) {
       const lightT = s.from + step * (i + 0.5);
-      const treeT = s.from + step * i + (i === 0 ? step * 0.2 : 0);
-      if (s.axis === 'x') {
-        streetlight(b, glows, lightT, s.fixed, 0, s.out);
-        if (i > 0) tree(b, rng, treeT, y, s.fixed, 0.82);
-      } else {
-        streetlight(b, glows, s.fixed, lightT, s.out, 0);
-        if (i > 0) tree(b, rng, s.fixed, y, treeT, 0.82);
-      }
+      streetlight(b, glows, s.fixed, lightT, s.out, 0);
+      if (i > 0) tree(b, rng, s.fixed, y, s.from + step * i, 0.82);
     }
   }
   // Corner benches and planters.
