@@ -5,7 +5,6 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
-  Clock,
   Color,
   DirectionalLight,
   Float32BufferAttribute,
@@ -14,7 +13,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PointLight,
   Points,
@@ -23,6 +22,7 @@ import {
   RingGeometry,
   SRGBColorSpace,
   Scene,
+  Timer,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -92,7 +92,8 @@ function createRenderer(container: HTMLElement): WebGLRenderer {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  // three r188 folded PCFSoftShadowMap into PCFShadowMap; softness now comes from shadow.radius.
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -102,10 +103,10 @@ function createRenderer(container: HTMLElement): WebGLRenderer {
 }
 
 function addLighting(scene: Scene): DirectionalLight {
-  scene.add(new HemisphereLight('#ffe2bd', '#5d4b3b', 1.15));
-  scene.add(new AmbientLight('#ffd9ad', 0.22));
+  scene.add(new HemisphereLight('#ffdcb4', '#4a3d33', 0.62));
+  scene.add(new AmbientLight('#ffd9ad', 0.14));
 
-  const sun = new DirectionalLight(SUN_COLOR, 2.7);
+  const sun = new DirectionalLight(SUN_COLOR, 3.3);
   // Low golden-hour sun from the south-west, about 25 degrees above the horizon.
   sun.position.set(-150, 88, 118);
   sun.target.position.set(0, 0, 0);
@@ -120,7 +121,7 @@ function addLighting(scene: Scene): DirectionalLight {
   sun.shadow.camera.far = 480;
   sun.shadow.bias = -0.00035;
   sun.shadow.normalBias = 0.035;
-  sun.shadow.radius = 2.5;
+  sun.shadow.radius = 3;
   scene.add(sun, sun.target);
   return sun;
 }
@@ -384,9 +385,10 @@ export async function mountTownScene(options: MountTownSceneOptions): Promise<To
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
 
-  const clock = new Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
+  const timer = new Timer();
+  renderer.setAnimationLoop((time) => {
+    timer.update(time);
+    const dt = timer.getDelta();
     engine.tick(dt);
     cameraController.update(dt);
     if (pointerDirty) {
@@ -406,6 +408,7 @@ export async function mountTownScene(options: MountTownSceneOptions): Promise<To
   return {
     dispose() {
       renderer.setAnimationLoop(null);
+      timer.dispose();
       unsubscribe();
       resizeObserver.disconnect();
       canvas.removeEventListener('pointermove', onPointerMove);

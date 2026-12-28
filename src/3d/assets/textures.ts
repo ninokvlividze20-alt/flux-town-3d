@@ -195,11 +195,11 @@ function roofTiles(rng: Rng, palette: 'terracotta' | 'slate'): SurfaceTextures {
       const x = c * tileW + offset;
       if (palette === 'terracotta') {
         const hue = 14 + (rng() - 0.5) * 10;
-        const light = 42 + (rng() - 0.5) * 12;
+        const light = 39 + (rng() - 0.5) * 12;
         const g = ctx.createLinearGradient(x, 0, x + tileW, 0);
-        g.addColorStop(0, hsl(hue, 58, light - 12));
-        g.addColorStop(0.45, hsl(hue + 3, 62, light + 6));
-        g.addColorStop(1, hsl(hue, 58, light - 14));
+        g.addColorStop(0, hsl(hue, 46, light - 12));
+        g.addColorStop(0.45, hsl(hue + 3, 50, light + 6));
+        g.addColorStop(1, hsl(hue, 46, light - 14));
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(x + 1, y);
@@ -272,12 +272,12 @@ function pavers(rng: Rng): SurfaceTextures {
 function grass(rng: Rng): SurfaceTextures {
   const size = 256;
   const [canvas, ctx] = makeCanvas(size);
-  ctx.fillStyle = hsl(88, 34, 32);
+  ctx.fillStyle = hsl(84, 26, 27);
   ctx.fillRect(0, 0, size, size);
-  blotches(ctx, size, rng, 18, hsl(78, 40, 40), 0.35);
+  blotches(ctx, size, rng, 18, hsl(76, 30, 36), 0.35);
   blotches(ctx, size, rng, 12, hsl(100, 36, 22), 0.3);
   for (let i = 0; i < 2600; i++) {
-    ctx.fillStyle = hsl(80 + rng() * 30, 30 + rng() * 25, 24 + rng() * 22);
+    ctx.fillStyle = hsl(78 + rng() * 30, 22 + rng() * 20, 20 + rng() * 18);
     ctx.fillRect(rng() * size, rng() * size, 1, 2 + rng() * 3);
   }
   const map = finish(canvas, 4, true);

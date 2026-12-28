@@ -1,4 +1,4 @@
-import { DoubleSide, MeshStandardMaterial, type ColorRepresentation, type Material } from 'three';
+import { DoubleSide, FrontSide, MeshStandardMaterial, type ColorRepresentation, type Material } from 'three';
 import { getSurfaceTextures, type SurfaceKind } from './textures';
 
 const cache = new Map<string, Material>();
@@ -31,7 +31,7 @@ export function material(key: string, spec: MaterialSpec): Material {
     map: textures?.map ?? null,
     bumpMap: textures?.bumpMap ?? null,
     bumpScale: spec.bumpScale ?? 1,
-    side: spec.doubleSide ? DoubleSide : undefined,
+    side: spec.doubleSide ? DoubleSide : FrontSide,
     transparent: spec.transparent ?? false,
     opacity: spec.opacity ?? 1,
   });
@@ -55,7 +55,7 @@ export const Materials = {
       bumpScale: kind.startsWith('stucco') ? 0.4 : 1.6,
     }),
   roofTerracotta: (tone: number) => {
-    const tints = ['#ffffff', '#f0d2c0', '#ffd9b3'];
+    const tints = ['#f4e4da', '#d6b6a6', '#e8c2a2'];
     return material(`roof-terracotta-${tone}`, {
       surface: 'roofTerracotta',
       color: tints[tone % tints.length],

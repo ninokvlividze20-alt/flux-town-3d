@@ -42,6 +42,7 @@ app.innerHTML = `
 `;
 
 const store = createTownStore({ rows: GRID_ROWS, cols: GRID_COLS });
+if (import.meta.env.DEV) (window as unknown as { __fluxTown: typeof store }).__fluxTown = store;
 const stage = document.querySelector<HTMLDivElement>('#stage')!;
 const uiRoot = document.querySelector<HTMLDivElement>('#ui-root')!;
 const loader = document.querySelector<HTMLDivElement>('#loader')!;

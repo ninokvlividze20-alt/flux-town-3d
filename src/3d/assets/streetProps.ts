@@ -1,9 +1,11 @@
 import { Group } from 'three';
 import { createRng, pick, type Rng } from '../../lib/random';
 import {
+  BLOCK_COLS,
   CURB_HEIGHT_UNITS,
   DISTRICT_BOUNDS,
   LOT_GROUND_Y_UNITS,
+  LOT_WIDTH_UNITS,
   PARKING_OFFSET_UNITS,
   ROAD_WIDTH_UNITS,
   SIDEWALK_OFFSET_UNITS,
@@ -273,6 +275,15 @@ function sidewalkFurniture(b: MeshBatcher, glows: GlowPoint[], rng: Rng, block: 
     { from: block.minZ, to: block.maxZ, fixed: block.maxX + inset, axis: 'z' as const, out: 1 },
   ];
   for (const s of sides) {
+    if (s.axis === 'x') {
+      // House-fronting sides: keep lamps and trees on lot boundaries so no door is hidden behind one.
+      for (let k = 1; k < BLOCK_COLS; k++) {
+        const t = s.from + k * LOT_WIDTH_UNITS;
+        if (k % 2 === 1) streetlight(b, glows, t, s.fixed, 0, s.out);
+        else tree(b, rng, t, y, s.fixed, 0.82);
+      }
+      continue;
+    }
     const len = s.to - s.from;
     const count = Math.max(2, Math.round(len / 12.5));
     const step = len / count;
@@ -297,8 +308,8 @@ function sidewalkFurniture(b: MeshBatcher, glows: GlowPoint[], rng: Rng, block: 
     b.add(cylinderGeometry(0.45, 0.4, 0.5, 12), Materials.stoneBase(), x, y + 0.25, z);
     b.add(blobGeometry(0.5, 1), Materials.foliage(3), x, y + 0.75, z);
   }
-  if (rng() < 0.8) bench(b, (block.minX + block.maxX) / 2 + 3, y, block.maxZ + 0.6, 0);
-  if (rng() < 0.8) bench(b, (block.minX + block.maxX) / 2 - 8, y, block.minZ - 0.6, Math.PI);
+  if (rng() < 0.8) bench(b, block.minX + 2 * LOT_WIDTH_UNITS, y, block.maxZ + 0.6, 0);
+  if (rng() < 0.8) bench(b, block.minX + 3 * LOT_WIDTH_UNITS, y, block.minZ - 0.6, Math.PI);
 }
 
 function standingPedestrians(b: MeshBatcher, rng: Rng, block: BlockRect): void {

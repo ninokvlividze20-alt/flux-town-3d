@@ -27,9 +27,9 @@ export interface CameraControllerOptions {
   overviewOffset?: Vector3;
 }
 
-const DOOR_VIEW_DISTANCE = 10.5;
-const DOOR_VIEW_HEIGHT = 3.2;
-const DOOR_VIEW_SIDE = 2.6;
+const DOOR_VIEW_DISTANCE = 13.5;
+const DOOR_VIEW_HEIGHT = 5.2;
+const DOOR_VIEW_SIDE = 4.2;
 
 export class CameraController {
   readonly controls: OrbitControls;
@@ -44,7 +44,7 @@ export class CameraController {
     this.camera = camera;
     this.bounds = options.bounds;
     const target = options.overviewTarget ?? new Vector3(0, 0, 0);
-    const offset = options.overviewOffset ?? new Vector3(-62, 128, 118);
+    const offset = options.overviewOffset ?? new Vector3(-52, 104, 100);
     this.overviewTarget.copy(target);
     this.overviewPosition.copy(target).add(offset);
 
@@ -76,7 +76,7 @@ export class CameraController {
     }
     const facing = focus.facing.clone().setY(0).normalize();
     const side = new Vector3(facing.z, 0, -facing.x).multiplyScalar(DOOR_VIEW_SIDE);
-    const toTarget = focus.door.clone().add(new Vector3(0, 1.6, 0));
+    const toTarget = focus.door.clone().add(new Vector3(0, 2.2, 0));
     const toPosition = focus.door
       .clone()
       .addScaledVector(facing, DOOR_VIEW_DISTANCE)
